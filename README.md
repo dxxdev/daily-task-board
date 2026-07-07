@@ -1,75 +1,127 @@
-# React + TypeScript + Vite
+# 📋 Kunlik Rejalar (Daily Task Board)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Oddiy va tez ishlaydigan kunlik vazifalar boshqaruvchisi. Har bir foydalanuvchi o'zining shaxsiy, xavfsiz akkountiga ega bo'lib, vazifalarni ikki ustun ("Bugungi rejalar" va "Bajarildi") orasida sudrab (drag-and-drop) ko'chirishi mumkin.
 
-Currently, two official plugins are available:
+## ✨ Xususiyatlar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- 🔐 Xavfsiz autentifikatsiya (ro'yxatdan o'tish, kirish, chiqish)
+- 🔒 Har bir foydalanuvchi faqat o'z vazifalarini ko'radi (Row Level Security)
+- 🗂️ 2 ustunli board: **Bugungi rejalar** / **Bajarildi**
+- 🖱️ Drag-and-drop orqali vazifalarni ustunlar orasida va ustun ichida ko'chirish
+- ⚡ Optimistic UI — o'zgarishlar darhol ko'rinadi, server bilan fonda sinxronlanadi
+- ☁️ Barcha ma'lumotlar bulutda (Supabase PostgreSQL) saqlanadi — istalgan qurilmadan kirish mumkin
 
-## React Compiler
+## 🛠️ Texnologiyalar
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Texnologiya | Vazifasi |
+|---|---|
+| [React](https://react.dev) + [Vite](https://vitejs.dev) | Frontend asosi |
+| [TypeScript](https://www.typescriptlang.org) | Tip xavfsizligi |
+| [Tailwind CSS](https://tailwindcss.com) | Stillashtirish |
+| [shadcn/ui](https://ui.shadcn.com) | UI komponentlari |
+| [@dnd-kit](https://dndkit.com) | Drag-and-drop mexanikasi |
+| [React Router](https://reactrouter.com) | Sahifalar navigatsiyasi |
+| [Supabase](https://supabase.com) | Auth + PostgreSQL baza + RLS |
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 📁 Loyiha strukturasi
 
 ```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+src/
+├── components/
+│   ├── auth/           # ProtectedRoute
+│   ├── board/          # TaskBoard, Column, TaskCard, AddTaskForm
+│   └── ui/             # shadcn/ui komponentlari
+├── context/
+│   └── AuthContext.tsx # Auth holatini boshqarish
+├── lib/
+│   ├── supabase.ts     # Supabase client
+│   └── utils.ts
+├── pages/
+│   ├── Login.tsx
+│   ├── Register.tsx
+│   └── Dashboard.tsx
+├── types/
+│   └── task.ts
+└── App.tsx             # Routing
 ```
+
+## 🚀 Loyihani ishga tushirish
+
+### 1. Repozitoriyani klonlash
+
+```bash
+git clone <repo-url>
+cd daily-task-board
+```
+
+### 2. Kutubxonalarni o'rnatish
+
+```bash
+npm install
+```
+
+### 3. Muhit o'zgaruvchilarini sozlash
+
+Loyiha ildizida `.env` fayl yarating:
+
+```env
+VITE_SUPABASE_URL=https://sizning-loyihangiz.supabase.co
+VITE_SUPABASE_ANON_KEY=sizning-anon-key-ingiz
+```
+
+Qiymatlarni **Supabase Dashboard → Project Settings → API** bo'limidan olishingiz mumkin.
+
+### 4. Supabase bazasini sozlash
+
+Supabase **SQL Editor**'da quyidagi skriptni ishga tushiring:
+
+```sql
+create table public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  status text not null default 'todo' check (status in ('todo', 'done')),
+  position float8 not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index tasks_user_id_idx on public.tasks(user_id);
+
+alter table public.tasks enable row level security;
+
+create policy "Users can view own tasks"
+on public.tasks for select using (auth.uid() = user_id);
+
+create policy "Users can insert own tasks"
+on public.tasks for insert with check (auth.uid() = user_id);
+
+create policy "Users can update own tasks"
+on public.tasks for update using (auth.uid() = user_id);
+
+create policy "Users can delete own tasks"
+on public.tasks for delete using (auth.uid() = user_id);
+```
+
+### 5. Loyihani ishga tushirish
+
+```bash
+npm run dev
+```
+
+Brauzerda oching: [http://localhost:5173](http://localhost:5173)
+
+## 🔑 Autentifikatsiya haqida eslatma
+
+Standart holatda Supabase yangi foydalanuvchilardan email tasdiqlashni talab qiladi. Development bosqichida buni tezlashtirish uchun:
+
+**Supabase Dashboard → Authentication → Sign In / Providers → Email** bo'limida **"Confirm email"**ni o'chirib qo'yishingiz mumkin (production'da qayta yoqish tavsiya etiladi).
+
+## 📐 Arxitektura qisqacha
+
+- **Auth**: `AuthContext` Supabase sessiyasini kuzatib boradi va `useAuth()` hook orqali butun ilova bo'ylab mavjud qiladi. `ProtectedRoute` tizimga kirmagan foydalanuvchilarni `/login`ga yo'naltiradi.
+- **Xavfsizlik**: Ma'lumotlar bazasi darajasidagi RLS policy'lar `auth.uid() = user_id` shartiga asoslanadi — frontend kodidan qat'iy nazar, foydalanuvchi faqat o'z yozuvlarini ko'ra/o'zgartira oladi.
+- **Drag-and-drop**: `onDragEnd` hodisasida local state avval yangilanadi (Optimistic UI), so'ng fonda Supabase'ga so'rov yuboriladi. Xato yuz berganda oldingi holatga **rollback** qilinadi va foydalanuvchiga xabar (toast) ko'rsatiladi.
+
+## 📄 Litsenziya
+
+Shaxsiy/o'quv loyihasi.
